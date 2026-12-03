@@ -5,8 +5,13 @@
     <программа> <алгоритм> <файл с матрицей> <число потоков> <s> <t>
 
 где s и t - начальная и конечная вершины. C++/OpenMP печатает расстояние
-и последней строкой - время выполнения в секундах, FPTL - строку
-"Evaluation time: <время>s".
+и последней строкой - время выполнения в секундах, FPTL - расстояние и
+строку "Algorithm time:" с временем в наносекундах.
+
+FPTL-программа сама печатает "Algorithm time:" и время в наносекундах:
+интерпретатор 2021 г. даёт getCurrentTime. Для Дейкстры это время без
+чтения матрицы, для Беллмана-Форда - без чтения матрицы и без построения
+списка рёбер. В CSV пишется одно время time (только алгоритм).
 """
 import os
 import re
@@ -26,7 +31,11 @@ def get_time(impl, output):
         # от кодировки консоли.
         lines = [line for line in output.splitlines() if line.strip()]
         return float(lines[-1])
-    # fptl: строка "Evaluation time: 0.037s"
+    # fptl: строка "Algorithm time: <наносекунды>"
+    match = re.search(r"Algorithm time:\s*(\d+)", output)
+    if match:
+        return int(match.group(1)) / 1e9
+    # запасной вариант для старых программ
     return float(re.search(r"Evaluation time:\s*([\d.]+)s", output).group(1))
 
 
@@ -62,6 +71,7 @@ def run_all(algorithms=None, graphs=None, threads=None, out_path=None):
             for graph in graphs:
                 path = os.path.join(DATA_DIR, f"{graph}.txt")
                 s, t = endpoints(graph)
+
                 for n_threads in threads:
                     print(f"{impl} {algo} {graph} threads={n_threads}:",
                           end=" ", flush=True)

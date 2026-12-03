@@ -5,7 +5,8 @@
 - бинарные деревья (имя = размер + "b": "20b", "100b", ...).
 
 Все графы связные и взвешенные: веса рёбер от 1 до MAX_WEIGHT.
-Формат файла Data/<имя>.txt - матрица смежности, числа разделены запятыми;
+Формат файла Data/<имя>.txt - матрица смежности, числа разделены
+пробелами; такой файл читают и C++/OpenMP, и FPTL (openFile).
 0 вне диагонали означает отсутствие ребра, матрица симметричная.
 Один и тот же файл читают обе реализации (C++/OpenMP и FPTL).
 """
@@ -79,7 +80,7 @@ def save_graph(graph, seed=0):
 
     os.makedirs(DATA_DIR, exist_ok=True)
     path = os.path.join(DATA_DIR, f"{graph}.txt")
-    np.savetxt(path, matrix, fmt="%d", delimiter=",")
+    np.savetxt(path, matrix, fmt="%d", delimiter=" ")
     return path
 
 
@@ -90,7 +91,7 @@ def main():
         kind = "двоичное дерево" if graph.endswith("b") else "обычный граф"
         # Проверяем записанный файл: число рёбер = ненулевые элементы
         # над главной диагональю симметричной матрицы.
-        matrix = np.loadtxt(path, delimiter=",", dtype=int)
+        matrix = np.loadtxt(path, dtype=int)
         edges = int(np.count_nonzero(np.triu(matrix, k=1)))
         print(f"Создан граф {graph}: {kind}, {n} вершин, {edges} рёбер")
 
