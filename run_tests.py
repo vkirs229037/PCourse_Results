@@ -1,46 +1,88 @@
-"""Запускает обе программы при всех параметрах и сохраняет времена в results/raw.csv."""
+"""Запускает обе программы при всех параметрах и сохраняет времена в results/raw.csv.
+
+Актуальный интерфейс программ (так же их вызывают тесты из Course_Tests/utils.py):
+
+    <программа> <алгоритм> <файл с матрицей> <число потоков> <s> <t>
+
+где s и t - начальная и конечная вершины. C++/OpenMP печатает расстояние
+и последней строкой - время выполнения в секундах, FPTL - строку
+"Evaluation time: <время>s".
+"""
 import os
 import re
 import subprocess
 
 import pandas as pd
 
-from config import ALGORITHMS, DATA_DIR, GRAPHS, PROGRAMS, RESULTS_DIR, THREADS, RUNS
+from config import (ALGORITHMS, DATA_DIR, GRAPHS, PROGRAMS, RESULTS_DIR,
+                    RUNS, THREADS, endpoints)
 
 
 def get_time(impl, output):
+    """Время выполнения (с) из вывода программы."""
     if impl == "cpp":
-        # Время - последняя непустая строка вывода (после строки "Время выполнения (с):").
-        # Заголовок не ищем, чтобы не зависеть от кодировки консоли.
+        # Время - последняя непустая строка вывода (после строки
+        # "Время выполнения (с):"). Заголовок не ищем, чтобы не зависеть
+        # от кодировки консоли.
         lines = [line for line in output.splitlines() if line.strip()]
         return float(lines[-1])
     # fptl: строка "Evaluation time: 0.037s"
     return float(re.search(r"Evaluation time:\s*([\d.]+)s", output).group(1))
 
 
-rows = []
-for impl, program in PROGRAMS.items():
-    for algo in ALGORITHMS:
-        for graph in GRAPHS:
-            path = os.path.join(DATA_DIR, f"{impl}_{graph}.txt")
-            for threads in THREADS:
-                time = 0
-                print("runs ")
-                for run in range(RUNS):
-                    print(run, end=" ", flush=True)
-                    result = subprocess.run(
-                        [program, algo, path, str(threads)],
-                        capture_output=True, text=True, errors="replace",
-                    )
-                    if result.returncode != 0:
-                        raise RuntimeError(f"Execution failed!\n{result.output}")
-                    time_i = get_time(impl, result.stdout)
-                    time += time_i
-                print()
-                time = time / RUNS
-                rows.append({"impl": impl, "algo": algo, "graph": graph,
-                             "threads": threads, "time": time})
-                print(impl, algo, graph, threads, time, flush=True)
+def run_once(impl, program, algo, path, n_threads, s, t):
+    """Один запуск программы; возвращает время выполнения в секундах."""
+    command = [program, algo, path, str(n_threads), str(s), str(t)]
+    result = subprocess.run(command, capture_output=True, text=True,
+                            errors="replace")
+    if result.returncode != 0:
+        raise RuntimeError("Ошибка выполнения: " + " ".join(command) +
+                           f"\nКод возврата: {result.returncode}" +
+                           f"\n{result.stdout}\n{result.stderr}")
+    return get_time(impl, result.stdout)
 
-os.makedirs(RESULTS_DIR, exist_ok=True)
-pd.DataFrame(rows).to_csv(os.path.join(RESULTS_DIR, "raw.csv"), index=False)
+
+def run_all(algorithms=None, graphs=None, threads=None, out_path=None):
+    """Полный перебор (реализация, алгоритм, граф, потоки, прогон).
+
+    Параметры по умолчанию берутся из config; результаты (среднее время
+    по RUNS прогонам) пишутся в CSV после каждого набора параметров.
+    Возвращает DataFrame с результатами.
+    """
+    algorithms = ALGORITHMS if algorithms is None else algorithms
+    graphs = GRAPHS if graphs is None else graphs
+    threads = THREADS if threads is None else threads
+    out_path = (os.path.join(RESULTS_DIR, "raw.csv") if out_path is None
+                else out_path)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+
+    rows = []
+    for impl, program in PROGRAMS.items():
+        for algo in algorithms:
+            for graph in graphs:
+                path = os.path.join(DATA_DIR, f"{graph}.txt")
+                s, t = endpoints(graph)
+                for n_threads in threads:
+                    print(f"{impl} {algo} {graph} threads={n_threads}:",
+                          end=" ", flush=True)
+                    total = 0.0
+                    for run in range(RUNS):
+                        print(run, end=" ", flush=True)
+                        total += run_once(impl, program, algo, path,
+                                          n_threads, s, t)
+                    mean_time = total / RUNS
+                    print(f"-> {mean_time:.6f} с", flush=True)
+                    rows.append({"impl": impl, "algo": algo, "graph": graph,
+                                 "threads": n_threads, "time": mean_time})
+                    pd.DataFrame(rows).to_csv(out_path, index=False)
+
+    return pd.DataFrame(rows)
+
+
+def main():
+    run_all()
+    print("Готово:", os.path.join(RESULTS_DIR, "raw.csv"))
+
+
+if __name__ == "__main__":
+    main()
