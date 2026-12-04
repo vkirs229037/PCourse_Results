@@ -16,6 +16,7 @@ FPTL-программа сама печатает "Algorithm time:" и врем�
 import os
 import re
 import subprocess
+import sys
 
 import pandas as pd
 
@@ -42,6 +43,9 @@ def get_time(impl, output):
 def run_once(impl, program, algo, path, n_threads, s, t):
     """Один запуск программы; возвращает время выполнения в секундах."""
     command = [program, algo, path, str(n_threads), str(s), str(t)]
+    # FPTL запускается через Python-обёртку course_fptl.py.
+    if program.endswith(".py"):
+        command.insert(0, sys.executable)
     result = subprocess.run(command, capture_output=True, text=True,
                             errors="replace")
     if result.returncode != 0:

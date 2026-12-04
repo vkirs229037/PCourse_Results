@@ -90,7 +90,10 @@ def save_graph(graph, seed=0, density=DENSITY):
 
     os.makedirs(DATA_DIR, exist_ok=True)
     path = os.path.join(DATA_DIR, f"{graph}.txt")
-    np.savetxt(path, matrix, fmt="%d", delimiter=" ")
+    # newline="\n" - чтобы и в Windows файл оставался с LF:
+    # так его одинаково читают C++ и FPTL.
+    with open(path, "w", encoding="ascii", newline="\n") as f:
+        np.savetxt(f, matrix, fmt="%d", delimiter=" ")
     return path
 
 

@@ -11,9 +11,20 @@ RESULTS_DIR = os.path.join(SCRIPTS_DIR, "results")
 
 # Пути к запускаемым программам. Файлы лежат в своих репозиториях,
 # а не в корне курса.
+# На Windows C++-программа называется course.exe; FPTL запускается
+# через Python-обёртку course_fptl.py (её же можно вызвать через
+# course_fptl.cmd или course_fptl.ps1).
+def _cpp_program():
+    name = "course.exe" if os.name == "nt" else "course"
+    default = os.path.join(REPOS_DIR, "Course_OpenMP", "build", name)
+    return os.environ.get("CPP_EXE", default)
+
+
 PROGRAMS = {
-    "cpp": os.path.join(REPOS_DIR, "Course_OpenMP", "build", "course"),
-    "fptl": os.path.join(REPOS_DIR, "Course_FPTL", "course_fptl"),
+    "cpp": _cpp_program(),
+    "fptl": os.environ.get(
+        "FPTL_LAUNCHER",
+        os.path.join(REPOS_DIR, "Course_FPTL", "course_fptl.py")),
 }
 
 # Алгоритмы, поддерживаемые обеими реализациями.
