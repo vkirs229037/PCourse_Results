@@ -16,7 +16,7 @@ RESULTS_DIR = os.path.join(SCRIPTS_DIR, "results")
 # course_fptl.cmd или course_fptl.ps1).
 def _cpp_program():
     name = "course.exe" if os.name == "nt" else "course"
-    default = os.path.join(REPOS_DIR, "Course_OpenMP", "build", name)
+    default = os.path.join(REPOS_DIR, "Course_OpenMP", "build", "Release", name)
     return os.environ.get("CPP_EXE", default)
 
 
@@ -41,7 +41,8 @@ THREADS = list(range(1, 21))
 # вершин можно создать командой
 #     python generate_graphs.py 2000 --density 0.2
 # и затем добавить "2000" в GRAPHS.
-GRAPHS = ["20", "20b", "50", "50b", "100", "100b", "500", "500b"]
+GRAPHS = ["1000", "1000b", "2500", "2500b", "5000", "5000b"]
+#GRAPHS = ["5000b"]
 
 # Число прогонов
 RUNS = 10
